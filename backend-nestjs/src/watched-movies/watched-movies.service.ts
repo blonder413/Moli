@@ -85,22 +85,44 @@ export class WatchedMoviesService {
   }
 
   // GET /watched-movies/user/:userId (Filtra las películas de un usuario específico)
-  async findByUserId(userId: string, page: number = 1, search?: string) {
+  async findByUserId(
+    userId: string,
+    page: number = 1,
+    search?: string,
+    status?: string, // 'watched' | 'pending' | 'all'
+    sortBy?: string, // 'recent' | 'rating' | 'releaseDate'
+  ) {
     const limit = 20;
     const skip = (page - 1) * limit;
     const searchTrimmed = search ? search.trim() : '';
 
     const queryBuilder = this.watchedMovieRepository
       .createQueryBuilder('watchedMovie')
-      .where('watchedMovie.userId = :userId', { userId })
-      .orderBy('watchedMovie.createdAt', 'DESC');
+      .where('watchedMovie.userId = :userId', { userId });
 
-    // 👇 SOLUCON DE RAÍZ: Buscamos directamente en tu tabla local usando comodines SQL
+    if (status === 'watched') {
+      queryBuilder.andWhere('watchedMovie.isWatched = :isWatched', {
+        isWatched: true,
+      });
+    } else if (status === 'pending') {
+      queryBuilder.andWhere('watchedMovie.isWatched = :isWatched', {
+        isWatched: false,
+      });
+    }
+
     if (searchTrimmed !== '') {
       queryBuilder.andWhere(
         '(LOWER(watchedMovie.movieTitle) LIKE LOWER(:search) OR LOWER(watchedMovie.originalTitle) LIKE LOWER(:search))',
         { search: `%${searchTrimmed}%` },
       );
+    }
+
+    if (sortBy === 'rating') {
+      queryBuilder.orderBy('watchedMovie.voteAverage', 'DESC');
+    } else if (sortBy === 'releaseDate') {
+      queryBuilder.orderBy('watchedMovie.releaseYear', 'DESC');
+    } else {
+      queryBuilder.orderBy('watchedMovie.createdAt', 'DESC');
     }
 
     const [records, totalItems] = await queryBuilder
@@ -169,5 +191,14 @@ export class WatchedMoviesService {
     });
 
     return response.data.results;
+  }
+
+  async markAsWatched(id: string) {
+    const movie = await this.watchedMovieRepository.findOne({ where: { id } });
+    if (!movie) {
+      throw new NotFoundException('Película no encontrada en el catálogo');
+    }
+    movie.isWatched = true;
+    return await this.watchedMovieRepository.save(movie);
   }
 }

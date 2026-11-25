@@ -6,13 +6,15 @@ import type { WatchedMovieRecord } from "../interfaces/WatchedMovieRecord.interf
 interface LibraryCardProps {
   record: WatchedMovieRecord;
   onViewDetails: (id: number) => void;
-  onTitleLoaded?: (tmdbId: number, title: string) => void; // 👈 NUEVA PROP
+  onTitleLoaded?: (tmdbId: number, title: string) => void;
+  onMarkAsWatched?: (id: string, title: string) => void;
 }
 
 const LibraryCard = ({
   record,
   onViewDetails,
   onTitleLoaded,
+  onMarkAsWatched,
 }: LibraryCardProps) => {
   const [movieDetail, setMovieDetail] = useState<LibraryMovieDetail | null>(
     null,
@@ -143,6 +145,16 @@ const LibraryCard = ({
           </svg>
           Detalles & Tráiler
         </button>
+
+        {!record.isWatched && onMarkAsWatched && (
+          <button
+            type="button"
+            onClick={() => onMarkAsWatched(record.id, title)}
+            className="w-full py-1.5 px-3 bg-emerald-950/50 hover:bg-emerald-900/60 border border-emerald-500/30 hover:border-emerald-400/50 text-[11px] font-semibold text-emerald-400 rounded-lg transition-all duration-200 flex items-center justify-center gap-1 cursor-pointer active:scale-98"
+          >
+            ✅ Marcar como vista
+          </button>
+        )}
       </div>
     </div>
   );

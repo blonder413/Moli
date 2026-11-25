@@ -34,11 +34,6 @@ export default function App() {
   const [paginationMeta, setPaginationMeta] = useState<PaginationMeta | null>(
     null,
   );
-  // Guarda un mapa de tipo { [id_pelicula]: "Nombre Pelicula" }
-  const [movieTitlesMap, setMovieTitlesMap] = useState<Record<number, string>>(
-    {},
-  );
-
   const [nowPlaying, setNowPlaying] = useState<TmdbMovie[]>([]);
   const [upcoming, setUpcoming] = useState<TmdbMovie[]>([]);
   const [discoverLoading, setDiscoverLoading] = useState<boolean>(false);
@@ -84,6 +79,7 @@ export default function App() {
         movieTitle: movie.titleSpanish || movie.title || "Película sin título",
         originalTitle: movie.original_title,
         releaseYear: movie.releaseDate || movie.release_date,
+        voteAverage: movie.vote_average ? Number(movie.vote_average) : null,
         isWatched: isWatchedNow,
         chosenPlatform: "Local App",
         personalRating: isWatchedNow ? 8 : null,
@@ -107,6 +103,20 @@ export default function App() {
       } else {
         showNotification("❌ Error de conexión con el servidor.");
       }
+    }
+  };
+
+  const handleMarkAsWatched = async (recordId: string, movieTitle: string) => {
+    try {
+      const apiUrl = import.meta.env.VITE_API_URL ?? "http://localhost:3000";
+      await axios.patch(`${apiUrl}/watched-movies/${recordId}/watch`);
+
+      // Refrescamos el catálogo manteniendo la página y filtro actuales
+      await fetchMyLibrary(currentPage, localSearch);
+      showNotification(`🎉 "¡${movieTitle}" marcada como vista!`);
+    } catch (error) {
+      console.error("Error al actualizar el estado:", error);
+      showNotification("❌ No se pudo actualizar la película.");
     }
   };
 
@@ -243,13 +253,13 @@ export default function App() {
                   placeholder="Escribe un título..."
                   value={query}
                   onChange={(e) => {
-                      const newValue = e.target.value;
-                      setQuery(newValue);
+                    const newValue = e.target.value;
+                    setQuery(newValue);
 
-                      if (!newValue.trim()) {
-                        setSearchResults([]);
-                      }
-                    }}
+                    if (!newValue.trim()) {
+                      setSearchResults([]);
+                    }
+                  }}
                   className="w-full sm:w-64 px-3 py-1.5 bg-slate-800 border border-slate-700 rounded-lg text-sm text-slate-100 focus:outline-none focus:border-indigo-500 transition-colors"
                 />
                 <button
@@ -303,7 +313,8 @@ export default function App() {
                                 Estrenos Recientes y en Cartelera
                               </h3>
                               <p className="text-xs text-slate-400">
-                                Las películas más populares disponibles actualmente en cines
+                                Las películas más populares disponibles
+                                actualmente en cines
                               </p>
                             </div>
                           </div>
@@ -316,7 +327,9 @@ export default function App() {
                         <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-6">
                           {nowPlaying.slice(0, 10).map((movie) => {
                             const id = movie.tmdbId || movie.id || 0;
-                            const localRecord = myLibrary.find((r) => r.tmdbId === id);
+                            const localRecord = myLibrary.find(
+                              (r) => r.tmdbId === id,
+                            );
                             return (
                               <MovieCard
                                 key={id}
@@ -345,7 +358,8 @@ export default function App() {
                                 Próximos Lanzamientos
                               </h3>
                               <p className="text-xs text-slate-400">
-                                Títulos confirmados que llegarán muy pronto a la gran pantalla
+                                Títulos confirmados que llegarán muy pronto a la
+                                gran pantalla
                               </p>
                             </div>
                           </div>
@@ -358,7 +372,9 @@ export default function App() {
                         <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-6">
                           {upcoming.slice(0, 10).map((movie) => {
                             const id = movie.tmdbId || movie.id || 0;
-                            const localRecord = myLibrary.find((r) => r.tmdbId === id);
+                            const localRecord = myLibrary.find(
+                              (r) => r.tmdbId === id,
+                            );
                             return (
                               <MovieCard
                                 key={id}
@@ -376,7 +392,6 @@ export default function App() {
                 )}
               </div>
             )}
-
 
             <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-6">
               {searchResults.map((movie) => {
@@ -456,6 +471,7 @@ export default function App() {
                   key={record.id}
                   record={record}
                   onViewDetails={setSelectedMovieId}
+                  onMarkAsWatched={handleMarkAsWatched}
                 />
               ))}
             </div>

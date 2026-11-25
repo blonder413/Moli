@@ -44,5 +44,11 @@ export class CreateWatchedMovieDto {
   @IsNumber()
   @Min(1)
   @Max(10)
+  voteAverage?: number;
+
+  @IsOptional()
+  @IsNumber()
+  @Min(1)
+  @Max(10)
   personalRating?: number;
 }

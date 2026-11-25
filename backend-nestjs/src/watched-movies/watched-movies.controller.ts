@@ -43,8 +43,6 @@ export class WatchedMoviesController {
     return this.watchedMoviesService.getExternalMovieDetails(tmdbId);
   }
 
-
-
   @Post()
   create(@Body() createWatchedMovieDto: CreateWatchedMovieDto) {
     return this.watchedMoviesService.create(createWatchedMovieDto);
@@ -65,10 +63,23 @@ export class WatchedMoviesController {
     @Param('userId') userId: string,
     @Query('page') page?: string,
     @Query('search') search?: string,
+    @Query('status') status?: string,
+    @Query('sortBy') sortBy?: string,
   ) {
     // Convertimos el parámetro de página a número entero seguro
     const parsedPage = Number.parseInt(page ?? '1', 10);
-    return this.watchedMoviesService.findByUserId(userId, parsedPage, search);
+    return this.watchedMoviesService.findByUserId(
+      userId,
+      parsedPage,
+      search,
+      status,
+      sortBy,
+    );
+  }
+
+  @Patch(':id/watch')
+  markAsWatched(@Param('id') id: string) {
+    return this.watchedMoviesService.markAsWatched(id);
   }
 
   @Patch(':id')

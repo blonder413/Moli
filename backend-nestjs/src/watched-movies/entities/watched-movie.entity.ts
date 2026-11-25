@@ -31,6 +31,9 @@ export class WatchedMovie {
   @Column({ nullable: true })
   chosenPlatform: string;
 
+  @Column({ type: 'decimal', precision: 3, scale: 1, nullable: true })
+  voteAverage: number;
+
   @Column({ nullable: true })
   personalRating: number;
 
