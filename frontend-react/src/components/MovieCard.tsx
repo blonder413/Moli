@@ -1,18 +1,5 @@
+import type { TmdbMovie } from "../interfaces/TmdbMovie.interface";
 import type { WatchedMovieRecord } from "../interfaces/WatchedMovieRecord.interface";
-
-export interface TmdbMovie {
-  id?: number;
-  tmdbId?: number;
-  titleSpanish?: string;
-  title?: string;
-  original_title: string;
-  overview?: string;
-  releaseDate?: string;
-  release_date?: string;
-  posterUrl?: string | null;
-  poster_path?: string | null;
-  vote_average?: number;
-}
 
 interface MovieCardProps {
   movie: TmdbMovie;
@@ -32,7 +19,9 @@ const MovieCard = ({
   const poster = movie.poster_path
     ? `https://image.tmdb.org/t/p/w500${movie.poster_path}`
     : null;
-  const releaseYear = movie.release_date ? movie.release_date.split("-")[0] : "N/A";
+  const releaseYear = movie.release_date
+    ? movie.release_date.split("-")[0]
+    : "N/A";
   const hasDifferentOriginalTitle =
     Boolean(movie.original_title) && movie.original_title !== title;
 
@@ -57,6 +46,21 @@ const MovieCard = ({
             <span className="text-[10px]">⭐</span>
             <span className="text-[11px] font-black text-amber-400">
               {Number(movie.vote_average).toFixed(1)}
+            </span>
+          </div>
+        )}
+
+        {/* Insignia de Tipo de Contenido (Película vs Serie) */}
+        {movie.mediaType && (
+          <div className="absolute top-2 right-2 z-10">
+            <span
+              className={`px-2 py-0.5 rounded text-[10px] font-bold backdrop-blur-md border ${
+                movie.mediaType === "tv"
+                  ? "bg-purple-950/80 border-purple-500/40 text-purple-300"
+                  : "bg-indigo-950/80 border-indigo-500/40 text-indigo-300"
+              }`}
+            >
+              {movie.mediaType === "tv" ? "📺 SERIE" : "🎬 PELÍCULA"}
             </span>
           </div>
         )}
@@ -107,7 +111,9 @@ const MovieCard = ({
                     : "bg-amber-950/40 border-amber-500/30 text-amber-400"
                 }`}
               >
-                {localRecord.isWatched ? "🎉 ¡Ya la viste!" : "⏳ En tus pendientes"}
+                {localRecord.isWatched
+                  ? "🎉 ¡Ya la viste!"
+                  : "⏳ En tus pendientes"}
               </span>
             </div>
           ) : (

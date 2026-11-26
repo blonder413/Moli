@@ -48,7 +48,7 @@ const LibraryCard = ({
   const title =
     movieDetail?.titleSpanish ||
     movieDetail?.title ||
-    `ID de Película: ${record.tmdbId}`;
+    record.movieTitle;
   const posterFinalUrl = movieDetail?.poster_path
     ? `https://image.tmdb.org/t/p/w500${movieDetail.poster_path}`
     : null;

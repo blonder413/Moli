@@ -5,6 +5,7 @@ import DetailModal from "./components/DetailModal";
 import type { WatchedMovieRecord } from "./interfaces/WatchedMovieRecord.interface";
 import type { TmdbMovie } from "./interfaces/TmdbMovie.interface";
 import MovieCard from "./components/MovieCard";
+import TvDetailPage from "./components/TvDetailPage";
 
 // Interfaz para la metadata del control de paginación
 interface PaginationMeta {
@@ -50,7 +51,10 @@ export default function App() {
     message: "",
     visible: false,
   });
-  const [selectedMovieId, setSelectedMovieId] = useState<number | null>(null);
+  const [selectedItem, setSelectedItem] = useState<{
+    id: number;
+    type: "movie" | "tv";
+  } | null>(null);
 
   // ID de usuario estático para desarrollo local
   const currentUserId = "usuario_local_1";
@@ -229,7 +233,10 @@ export default function App() {
           <div className="flex gap-2 bg-slate-950/60 p-1.5 border border-slate-800 rounded-xl">
             <button
               type="button"
-              onClick={() => setCurrentView("search")}
+              onClick={() => {
+                setSelectedItem(null);
+                setCurrentView("search");
+              }}
               className={`px-4 py-1.5 text-xs font-bold rounded-lg transition-colors cursor-pointer ${
                 currentView === "search"
                   ? "bg-indigo-600 text-white shadow-md"
@@ -240,7 +247,10 @@ export default function App() {
             </button>
             <button
               type="button"
-              onClick={() => setCurrentView("catalog")}
+              onClick={() => {
+                setSelectedItem(null);
+                setCurrentView("catalog");
+              }}
               className={`px-4 py-1.5 text-xs font-bold rounded-lg transition-colors cursor-pointer ${
                 currentView === "catalog"
                   ? "bg-cyan-600 text-white shadow-md"
@@ -255,362 +265,406 @@ export default function App() {
 
       {/* CONTENIDO PRINCIPAL ASOCIADO A LAS PESTAÑAS */}
       <main className="max-w-7xl mx-auto px-4 py-8">
-        {/* PESTAÑA A: BUSCADOR GLOBAL */}
-        {currentView === "search" && (
-          <section className="space-y-6">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-800 pb-3">
-              <div>
-                <h2 className="text-2xl font-bold text-indigo-400">
-                  Análisis del Buscador Global
-                </h2>
-                <p className="text-xs text-slate-400">
-                  Encuentra contenido directo en los servidores de TMDb
-                </p>
-              </div>
+        {selectedItem?.type === "tv" ? (
+          <TvDetailPage
+            tmdbId={selectedItem.id}
+            userId={currentUserId}
+            onBack={() => setSelectedItem(null)}
+          />
+        ) : (
+          <>
+            {/* PESTAÑA A: BUSCADOR GLOBAL */}
+            {currentView === "search" && (
+              <section className="space-y-6">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-800 pb-3">
+                  <div>
+                    <h2 className="text-2xl font-bold text-indigo-400">
+                      Análisis del Buscador Global
+                    </h2>
+                    <p className="text-xs text-slate-400">
+                      Encuentra contenido directo en los servidores de TMDb
+                    </p>
+                  </div>
 
-              <form
-                onSubmit={handleSearch}
-                className="flex gap-2 w-full sm:w-auto max-w-md"
-              >
-                <input
-                  type="text"
-                  onFocus={(e) => e.target.select()}
-                  placeholder="Escribe un título..."
-                  value={query}
-                  onChange={(e) => {
-                    const newValue = e.target.value;
-                    setQuery(newValue);
+                  <form
+                    onSubmit={handleSearch}
+                    className="flex gap-2 w-full sm:w-auto max-w-md"
+                  >
+                    <input
+                      type="text"
+                      onFocus={(e) => e.target.select()}
+                      placeholder="Escribe un título..."
+                      value={query}
+                      onChange={(e) => {
+                        const newValue = e.target.value;
+                        setQuery(newValue);
 
-                    if (!newValue.trim()) {
-                      setSearchResults([]);
-                    }
-                  }}
-                  className="w-full sm:w-64 px-3 py-1.5 bg-slate-800 border border-slate-700 rounded-lg text-sm text-slate-100 focus:outline-none focus:border-indigo-500 transition-colors"
-                />
-                <button
-                  type="button"
-                  onClick={() => setIncludeAdult(!includeAdult)}
-                  className={`px-3 py-1.5 text-xs font-bold rounded-lg border transition-all cursor-pointer flex items-center gap-1.5 select-none ${
-                    includeAdult
-                      ? "bg-red-950/40 border-red-500/50 text-red-400 shadow-md shadow-red-500/5"
-                      : "bg-slate-900 border-slate-800 text-slate-400 hover:text-slate-300"
-                  }`}
-                >
-                  <span
-                    className={`w-2 h-2 rounded-full ${includeAdult ? "bg-red-500 animate-pulse" : "bg-slate-600"}`}
-                  ></span>
-                  {includeAdult ? "🔞 +18 Activo" : "🔞 Todo público"}
-                </button>
-                <button
-                  type="submit"
-                  className="px-4 py-1.5 bg-indigo-600 hover:bg-indigo-500 font-semibold text-sm rounded-lg transition-colors shadow-lg cursor-pointer"
-                >
-                  Buscar
-                </button>
-              </form>
-            </div>
+                        if (!newValue.trim()) {
+                          setSearchResults([]);
+                        }
+                      }}
+                      className="w-full sm:w-64 px-3 py-1.5 bg-slate-800 border border-slate-700 rounded-lg text-sm text-slate-100 focus:outline-none focus:border-indigo-500 transition-colors"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setIncludeAdult(!includeAdult)}
+                      className={`px-3 py-1.5 text-xs font-bold rounded-lg border transition-all cursor-pointer flex items-center gap-1.5 select-none ${
+                        includeAdult
+                          ? "bg-red-950/40 border-red-500/50 text-red-400 shadow-md shadow-red-500/5"
+                          : "bg-slate-900 border-slate-800 text-slate-400 hover:text-slate-300"
+                      }`}
+                    >
+                      <span
+                        className={`w-2 h-2 rounded-full ${includeAdult ? "bg-red-500 animate-pulse" : "bg-slate-600"}`}
+                      ></span>
+                      {includeAdult ? "🔞 +18 Activo" : "🔞 Todo público"}
+                    </button>
+                    <button
+                      type="submit"
+                      className="px-4 py-1.5 bg-indigo-600 hover:bg-indigo-500 font-semibold text-sm rounded-lg transition-colors shadow-lg cursor-pointer"
+                    >
+                      Buscar
+                    </button>
+                  </form>
+                </div>
 
-            {searchLoading && (
-              <p className="text-center text-slate-400 animate-pulse py-12">
-                Consultando TMDb...
-              </p>
-            )}
-
-            {!searchLoading && searchResults.length === 0 && (
-              <div className="space-y-10">
-                {discoverLoading ? (
+                {searchLoading && (
                   <p className="text-center text-slate-400 animate-pulse py-12">
-                    Cargando cartelera y próximos estrenos...
+                    Consultando TMDb...
                   </p>
-                ) : (
-                  <>
-                    {/* SECCIÓN 1: ESTRENOS RECIENTES / EN CARTELERA */}
-                    {nowPlaying.length > 0 && (
-                      <div className="bg-slate-900/40 border border-slate-800/80 rounded-2xl p-6 shadow-xl space-y-6">
-                        {/* Cabecera enriquecida */}
-                        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-800/80 pb-4">
-                          <div className="flex items-center gap-3">
-                            <div className="w-10 h-10 rounded-xl bg-indigo-500/10 border border-indigo-500/30 flex items-center justify-center text-xl shadow-inner">
-                              🔥
-                            </div>
-                            <div>
-                              <h3 className="text-xl font-black text-white tracking-tight">
-                                Estrenos Recientes y en Cartelera
-                              </h3>
-                              <p className="text-xs text-slate-400">
-                                Las películas más populares disponibles
-                                actualmente en cines
-                              </p>
-                            </div>
-                          </div>
-                          <span className="self-start sm:self-center px-3 py-1 bg-indigo-500/10 border border-indigo-500/30 text-indigo-400 text-[11px] font-bold uppercase tracking-wider rounded-full">
-                            En Cartelera
-                          </span>
-                        </div>
-
-                        {/* Grilla de películas */}
-                        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-6">
-                          {nowPlaying.slice(0, 10).map((movie) => {
-                            const id = movie.tmdbId || movie.id || 0;
-                            const localRecord = myLibrary.find(
-                              (r) => r.tmdbId === id,
-                            );
-                            return (
-                              <MovieCard
-                                key={id}
-                                movie={movie}
-                                localRecord={localRecord}
-                                onViewDetails={setSelectedMovieId}
-                                onAddToLibrary={handleAddToLibrary}
-                              />
-                            );
-                          })}
-                        </div>
-                      </div>
-                    )}
-
-                    {/* SECCIÓN 2: PRÓXIMOS LANZAMIENTOS */}
-                    {upcoming.length > 0 && (
-                      <div className="bg-slate-900/40 border border-slate-800/80 rounded-2xl p-6 shadow-xl space-y-6">
-                        {/* Cabecera enriquecida */}
-                        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-800/80 pb-4">
-                          <div className="flex items-center gap-3">
-                            <div className="w-10 h-10 rounded-xl bg-cyan-500/10 border border-cyan-500/30 flex items-center justify-center text-xl shadow-inner">
-                              🗓️
-                            </div>
-                            <div>
-                              <h3 className="text-xl font-black text-white tracking-tight">
-                                Próximos Lanzamientos
-                              </h3>
-                              <p className="text-xs text-slate-400">
-                                Títulos confirmados que llegarán muy pronto a la
-                                gran pantalla
-                              </p>
-                            </div>
-                          </div>
-                          <span className="self-start sm:self-center px-3 py-1 bg-cyan-500/10 border border-cyan-500/30 text-cyan-400 text-[11px] font-bold uppercase tracking-wider rounded-full">
-                            Próximamente
-                          </span>
-                        </div>
-
-                        {/* Grilla de películas */}
-                        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-6">
-                          {upcoming.slice(0, 10).map((movie) => {
-                            const id = movie.tmdbId || movie.id || 0;
-                            const localRecord = myLibrary.find(
-                              (r) => r.tmdbId === id,
-                            );
-                            return (
-                              <MovieCard
-                                key={id}
-                                movie={movie}
-                                localRecord={localRecord}
-                                onViewDetails={setSelectedMovieId}
-                                onAddToLibrary={handleAddToLibrary}
-                              />
-                            );
-                          })}
-                        </div>
-                      </div>
-                    )}
-                  </>
                 )}
-              </div>
+
+                {!searchLoading && searchResults.length === 0 && (
+                  <div className="space-y-10">
+                    {discoverLoading ? (
+                      <p className="text-center text-slate-400 animate-pulse py-12">
+                        Cargando cartelera y próximos estrenos...
+                      </p>
+                    ) : (
+                      <>
+                        {/* SECCIÓN 1: ESTRENOS RECIENTES / EN CARTELERA */}
+                        {nowPlaying.length > 0 && (
+                          <div className="bg-slate-900/40 border border-slate-800/80 rounded-2xl p-6 shadow-xl space-y-6">
+                            {/* Cabecera enriquecida */}
+                            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-800/80 pb-4">
+                              <div className="flex items-center gap-3">
+                                <div className="w-10 h-10 rounded-xl bg-indigo-500/10 border border-indigo-500/30 flex items-center justify-center text-xl shadow-inner">
+                                  🔥
+                                </div>
+                                <div>
+                                  <h3 className="text-xl font-black text-white tracking-tight">
+                                    Estrenos Recientes y en Cartelera
+                                  </h3>
+                                  <p className="text-xs text-slate-400">
+                                    Las películas más populares disponibles
+                                    actualmente en cines
+                                  </p>
+                                </div>
+                              </div>
+                              <span className="self-start sm:self-center px-3 py-1 bg-indigo-500/10 border border-indigo-500/30 text-indigo-400 text-[11px] font-bold uppercase tracking-wider rounded-full">
+                                En Cartelera
+                              </span>
+                            </div>
+
+                            {/* Grilla de películas */}
+                            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-6">
+                              {nowPlaying.slice(0, 10).map((movie) => {
+                                const id = movie.tmdbId || movie.id || 0;
+                                const localRecord = myLibrary.find(
+                                  (r) => r.tmdbId === id,
+                                );
+                                return (
+                                  <MovieCard
+                                    key={id}
+                                    movie={movie}
+                                    localRecord={localRecord}
+                                    onViewDetails={(id) =>
+                                      setSelectedItem({
+                                        id,
+                                        type:
+                                          movie.mediaType === "tv" ||
+                                          (movie as any).media_type === "tv"
+                                            ? "tv"
+                                            : "movie",
+                                      })
+                                    }
+                                    onAddToLibrary={handleAddToLibrary}
+                                  />
+                                );
+                              })}
+                            </div>
+                          </div>
+                        )}
+
+                        {/* SECCIÓN 2: PRÓXIMOS LANZAMIENTOS */}
+                        {upcoming.length > 0 && (
+                          <div className="bg-slate-900/40 border border-slate-800/80 rounded-2xl p-6 shadow-xl space-y-6">
+                            {/* Cabecera enriquecida */}
+                            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-800/80 pb-4">
+                              <div className="flex items-center gap-3">
+                                <div className="w-10 h-10 rounded-xl bg-cyan-500/10 border border-cyan-500/30 flex items-center justify-center text-xl shadow-inner">
+                                  🗓️
+                                </div>
+                                <div>
+                                  <h3 className="text-xl font-black text-white tracking-tight">
+                                    Próximos Lanzamientos
+                                  </h3>
+                                  <p className="text-xs text-slate-400">
+                                    Títulos confirmados que llegarán muy pronto
+                                    a la gran pantalla
+                                  </p>
+                                </div>
+                              </div>
+                              <span className="self-start sm:self-center px-3 py-1 bg-cyan-500/10 border border-cyan-500/30 text-cyan-400 text-[11px] font-bold uppercase tracking-wider rounded-full">
+                                Próximamente
+                              </span>
+                            </div>
+
+                            {/* Grilla de películas */}
+                            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-6">
+                              {upcoming.slice(0, 10).map((movie) => {
+                                const id = movie.tmdbId || movie.id || 0;
+                                const localRecord = myLibrary.find(
+                                  (r) => r.tmdbId === id,
+                                );
+                                return (
+                                  <MovieCard
+                                    key={id}
+                                    movie={movie}
+                                    localRecord={localRecord}
+                                    onViewDetails={(id) =>
+                                      setSelectedItem({
+                                        id,
+                                        type:
+                                          movie.mediaType === "tv" ||
+                                          (movie as any).media_type === "tv"
+                                            ? "tv"
+                                            : "movie",
+                                      })
+                                    }
+                                    onAddToLibrary={handleAddToLibrary}
+                                  />
+                                );
+                              })}
+                            </div>
+                          </div>
+                        )}
+                      </>
+                    )}
+                  </div>
+                )}
+
+                <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-6">
+                  {searchResults.map((movie) => {
+                    const id = movie.tmdbId || movie.id || 0;
+                    const localRecord = myLibrary.find(
+                      (record) => record.tmdbId === id,
+                    );
+
+                    return (
+                      <MovieCard
+                        key={id}
+                        movie={movie}
+                        localRecord={localRecord}
+                        onViewDetails={(id) =>
+                          setSelectedItem({
+                            id,
+                            type:
+                              movie.mediaType === "tv" ||
+                              (movie as any).media_type === "tv"
+                                ? "tv"
+                                : "movie",
+                          })
+                        }
+                        onAddToLibrary={handleAddToLibrary}
+                      />
+                    );
+                  })}
+                </div>
+              </section>
             )}
 
-            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-6">
-              {searchResults.map((movie) => {
-                const id = movie.tmdbId || movie.id || 0;
-                const localRecord = myLibrary.find(
-                  (record) => record.tmdbId === id,
-                );
+            {/* PESTAÑA B: PÁGINA SEPARADA DEL CATÁLOGO PERSONAL */}
+            {currentView === "catalog" && (
+              <section className="space-y-6">
+                {/* Barra de Filtros de Estado y Ordenamiento */}
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-slate-900/60 border border-slate-800/80 p-3 rounded-xl">
+                  {/* Pestañas de Estado */}
+                  <div className="flex flex-wrap gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setStatusFilter("all");
+                        fetchMyLibrary(1, localSearch, "all", sortBy);
+                      }}
+                      className={`px-3 py-1.5 text-xs font-bold rounded-lg transition-colors cursor-pointer ${
+                        statusFilter === "all"
+                          ? "bg-slate-700 text-white shadow"
+                          : "text-slate-400 hover:text-slate-200 hover:bg-slate-800/50"
+                      }`}
+                    >
+                      📚 Todas
+                    </button>
 
-                return (
-                  <MovieCard
-                    key={id}
-                    movie={movie}
-                    localRecord={localRecord}
-                    onViewDetails={setSelectedMovieId}
-                    onAddToLibrary={handleAddToLibrary}
-                  />
-                );
-              })}
-            </div>
-          </section>
-        )}
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setStatusFilter("pending");
+                        fetchMyLibrary(1, localSearch, "pending", sortBy);
+                      }}
+                      className={`px-3 py-1.5 text-xs font-bold rounded-lg transition-colors cursor-pointer ${
+                        statusFilter === "pending"
+                          ? "bg-amber-600/80 text-white shadow"
+                          : "text-slate-400 hover:text-amber-400 hover:bg-slate-800/50"
+                      }`}
+                    >
+                      ⏳ Quiero ver
+                    </button>
 
-        {/* PESTAÑA B: PÁGINA SEPARADA DEL CATÁLOGO PERSONAL */}
-        {currentView === "catalog" && (
-          <section className="space-y-6">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setStatusFilter("watched");
+                        fetchMyLibrary(1, localSearch, "watched", sortBy);
+                      }}
+                      className={`px-3 py-1.5 text-xs font-bold rounded-lg transition-colors cursor-pointer ${
+                        statusFilter === "watched"
+                          ? "bg-emerald-600/80 text-white shadow"
+                          : "text-slate-400 hover:text-emerald-400 hover:bg-slate-800/50"
+                      }`}
+                    >
+                      ✅ Vistas
+                    </button>
+                  </div>
 
-            {/* Barra de Filtros de Estado y Ordenamiento */}
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-slate-900/60 border border-slate-800/80 p-3 rounded-xl">
+                  {/* Selector de Ordenamiento */}
+                  <div className="flex items-center gap-2">
+                    <label
+                      htmlFor="sortSelect"
+                      className="text-xs text-slate-400 font-medium shrink-0"
+                    >
+                      Ordenar por:
+                    </label>
+                    <select
+                      id="sortSelect"
+                      value={sortBy}
+                      onChange={(e) => {
+                        const newSort = e.target.value as
+                          "recent" | "rating" | "releaseDate";
+                        setSortBy(newSort);
+                        fetchMyLibrary(1, localSearch, statusFilter, newSort);
+                      }}
+                      className="px-3 py-1.5 bg-slate-800 border border-slate-700 rounded-lg text-xs text-slate-200 focus:outline-none focus:border-cyan-500 cursor-pointer"
+                    >
+                      <option value="recent">🕒 Agregadas recientemente</option>
+                      <option value="rating">⭐ Mejor calificación</option>
+                      <option value="releaseDate">📅 Fecha de estreno</option>
+                    </select>
+                  </div>
+                </div>
 
-              {/* Pestañas de Estado */}
-              <div className="flex flex-wrap gap-1.5">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setStatusFilter('all');
-                    fetchMyLibrary(1, localSearch, 'all', sortBy);
-                  }}
-                  className={`px-3 py-1.5 text-xs font-bold rounded-lg transition-colors cursor-pointer ${
-                    statusFilter === 'all'
-                      ? 'bg-slate-700 text-white shadow'
-                      : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/50'
-                  }`}
-                >
-                  📚 Todas
-                </button>
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-800 pb-3">
+                  <div>
+                    <h2 className="text-2xl font-bold text-cyan-400">
+                      Mi Historial Personal
+                    </h2>
+                    <p className="text-xs text-slate-400">
+                      Películas confirmadas en tu base de datos MariaDB
+                    </p>
+                  </div>
 
-                <button
-                  type="button"
-                  onClick={() => {
-                    setStatusFilter('pending');
-                    fetchMyLibrary(1, localSearch, 'pending', sortBy);
-                  }}
-                  className={`px-3 py-1.5 text-xs font-bold rounded-lg transition-colors cursor-pointer ${
-                    statusFilter === 'pending'
-                      ? 'bg-amber-600/80 text-white shadow'
-                      : 'text-slate-400 hover:text-amber-400 hover:bg-slate-800/50'
-                  }`}
-                >
-                  ⏳ Quiero ver
-                </button>
+                  {/* Buscador Integrado Local Conectado al Servidor */}
+                  <form
+                    onSubmit={handleLocalSearchSubmit}
+                    className="flex gap-2 w-full sm:w-auto"
+                  >
+                    <input
+                      type="text"
+                      placeholder="Buscar película por título en mi catálogo..."
+                      value={localSearch}
+                      onChange={(e) => setLocalSearch(e.target.value)}
+                      className="px-3 py-1.5 bg-slate-800 border border-slate-700 rounded-lg text-xs text-slate-100 focus:outline-none focus:border-cyan-500 w-full sm:w-64"
+                    />
+                    <button
+                      type="submit"
+                      className="px-3 py-1.5 bg-cyan-600 hover:bg-cyan-500 text-xs rounded-lg font-semibold transition-colors cursor-pointer"
+                    >
+                      Filtrar catálogo
+                    </button>
+                  </form>
+                </div>
 
-                <button
-                  type="button"
-                  onClick={() => {
-                    setStatusFilter('watched');
-                    fetchMyLibrary(1, localSearch, 'watched', sortBy);
-                  }}
-                  className={`px-3 py-1.5 text-xs font-bold rounded-lg transition-colors cursor-pointer ${
-                    statusFilter === 'watched'
-                      ? 'bg-emerald-600/80 text-white shadow'
-                      : 'text-slate-400 hover:text-emerald-400 hover:bg-slate-800/50'
-                  }`}
-                >
-                  ✅ Vistas
-                </button>
-              </div>
+                {libraryLoading && (
+                  <p className="text-center text-slate-400 animate-pulse py-12">
+                    Leyendo información local...
+                  </p>
+                )}
 
-              {/* Selector de Ordenamiento */}
-              <div className="flex items-center gap-2">
-                <label htmlFor="sortSelect" className="text-xs text-slate-400 font-medium shrink-0">
-                  Ordenar por:
-                </label>
-                <select
-                  id="sortSelect"
-                  value={sortBy}
-                  onChange={(e) => {
-                    const newSort = e.target.value as 'recent' | 'rating' | 'releaseDate';
-                    setSortBy(newSort);
-                    fetchMyLibrary(1, localSearch, statusFilter, newSort);
-                  }}
-                  className="px-3 py-1.5 bg-slate-800 border border-slate-700 rounded-lg text-xs text-slate-200 focus:outline-none focus:border-cyan-500 cursor-pointer"
-                >
-                  <option value="recent">🕒 Agregadas recientemente</option>
-                  <option value="rating">⭐ Mejor calificación</option>
-                  <option value="releaseDate">📅 Fecha de estreno</option>
-                </select>
-              </div>
-            </div>
+                {!libraryLoading && myLibrary.length === 0 && (
+                  <div className="text-center py-12 bg-slate-900/10 border border-dashed border-slate-800 rounded-2xl">
+                    <p className="text-slate-400 mb-1">
+                      No hay películas registradas en esta sección.
+                    </p>
+                    <p className="text-xs text-slate-500">
+                      Cambia a la pestaña de búsqueda para registrar contenido.
+                    </p>
+                  </div>
+                )}
 
+                <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-6">
+                  {myLibrary.map((record) => (
+                    <LibraryCard
+                      key={record.id}
+                      record={record}
+                      onViewDetails={(id) =>
+                        setSelectedItem({ id, type: "movie" })
+                      }
+                      onMarkAsWatched={handleMarkAsWatched}
+                    />
+                  ))}
+                </div>
 
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-800 pb-3">
-              <div>
-                <h2 className="text-2xl font-bold text-cyan-400">
-                  Mi Historial Personal
-                </h2>
-                <p className="text-xs text-slate-400">
-                  Películas confirmadas en tu base de datos MariaDB
-                </p>
-              </div>
-
-              {/* Buscador Integrado Local Conectado al Servidor */}
-              <form
-                onSubmit={handleLocalSearchSubmit}
-                className="flex gap-2 w-full sm:w-auto"
-              >
-                <input
-                  type="text"
-                  placeholder="Buscar película por título en mi catálogo..."
-                  value={localSearch}
-                  onChange={(e) => setLocalSearch(e.target.value)}
-                  className="px-3 py-1.5 bg-slate-800 border border-slate-700 rounded-lg text-xs text-slate-100 focus:outline-none focus:border-cyan-500 w-full sm:w-64"
-                />
-                <button
-                  type="submit"
-                  className="px-3 py-1.5 bg-cyan-600 hover:bg-cyan-500 text-xs rounded-lg font-semibold transition-colors cursor-pointer"
-                >
-                  Filtrar catálogo
-                </button>
-              </form>
-            </div>
-
-            {libraryLoading && (
-              <p className="text-center text-slate-400 animate-pulse py-12">
-                Leyendo MariaDB...
-              </p>
+                {/* BLOQUE DE BOTONES PARA LA PAGINACIÓN */}
+                {paginationMeta && paginationMeta.totalPages > 1 && (
+                  <div className="flex items-center justify-center gap-4 pt-8 border-t border-slate-900">
+                    <button
+                      type="button"
+                      disabled={currentPage === 1}
+                      onClick={() =>
+                        fetchMyLibrary(currentPage - 1, localSearch)
+                      }
+                      className="px-4 py-1.5 bg-slate-800 hover:bg-slate-700 disabled:opacity-30 disabled:cursor-not-allowed text-xs font-bold rounded-lg transition-colors cursor-pointer"
+                    >
+                      ◀ Anterior
+                    </button>
+                    <span className="text-xs text-slate-400">
+                      Página{" "}
+                      <strong className="text-slate-200">{currentPage}</strong>{" "}
+                      de {paginationMeta.totalPages}
+                    </span>
+                    <button
+                      type="button"
+                      disabled={currentPage === paginationMeta.totalPages}
+                      onClick={() =>
+                        fetchMyLibrary(currentPage + 1, localSearch)
+                      }
+                      className="px-4 py-1.5 bg-slate-800 hover:bg-slate-700 disabled:opacity-30 disabled:cursor-not-allowed text-xs font-bold rounded-lg transition-colors cursor-pointer"
+                    >
+                      Siguiente ▶
+                    </button>
+                  </div>
+                )}
+              </section>
             )}
-
-            {!libraryLoading && myLibrary.length === 0 && (
-              <div className="text-center py-12 bg-slate-900/10 border border-dashed border-slate-800 rounded-2xl">
-                <p className="text-slate-400 mb-1">
-                  No hay películas registradas en esta sección.
-                </p>
-                <p className="text-xs text-slate-500">
-                  Cambia a la pestaña de búsqueda para registrar contenido.
-                </p>
-              </div>
-            )}
-
-            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-6">
-              {myLibrary.map((record) => (
-                <LibraryCard
-                  key={record.id}
-                  record={record}
-                  onViewDetails={setSelectedMovieId}
-                  onMarkAsWatched={handleMarkAsWatched}
-                />
-              ))}
-            </div>
-
-            {/* BLOQUE DE BOTONES PARA LA PAGINACIÓN */}
-            {paginationMeta && paginationMeta.totalPages > 1 && (
-              <div className="flex items-center justify-center gap-4 pt-8 border-t border-slate-900">
-                <button
-                  type="button"
-                  disabled={currentPage === 1}
-                  onClick={() => fetchMyLibrary(currentPage - 1, localSearch)}
-                  className="px-4 py-1.5 bg-slate-800 hover:bg-slate-700 disabled:opacity-30 disabled:cursor-not-allowed text-xs font-bold rounded-lg transition-colors cursor-pointer"
-                >
-                  ◀ Anterior
-                </button>
-                <span className="text-xs text-slate-400">
-                  Página{" "}
-                  <strong className="text-slate-200">{currentPage}</strong> de{" "}
-                  {paginationMeta.totalPages}
-                </span>
-                <button
-                  type="button"
-                  disabled={currentPage === paginationMeta.totalPages}
-                  onClick={() => fetchMyLibrary(currentPage + 1, localSearch)}
-                  className="px-4 py-1.5 bg-slate-800 hover:bg-slate-700 disabled:opacity-30 disabled:cursor-not-allowed text-xs font-bold rounded-lg transition-colors cursor-pointer"
-                >
-                  Siguiente ▶
-                </button>
-              </div>
-            )}
-          </section>
+          </>
         )}
       </main>
 
       {/* MODAL FLOTANTE DE REPRODUCCIÓN */}
-      {selectedMovieId && (
+      {selectedItem?.type === "movie" && (
         <DetailModal
-          tmdbId={selectedMovieId}
-          onClose={() => setSelectedMovieId(null)}
+          tmdbId={selectedItem.id}
+          onClose={() => setSelectedItem(null)}
         />
       )}
 

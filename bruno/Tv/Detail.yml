@@ -1,0 +1,23 @@
+info:
+  name: Detail
+  type: http
+  seq: 8
+
+http:
+  method: GET
+  url: http://localhost:3000/watched-tv/details/236?language=es-CO&region=CO
+  params:
+    - name: language
+      value: es-CO
+      type: query
+    - name: region
+      value: CO
+      type: query
+  auth: inherit
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

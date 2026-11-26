@@ -4,21 +4,30 @@ import type { AdvancedMovieDetail } from "../interfaces/AdvancedMovieDetail.inte
 
 interface DetailModalProps {
   tmdbId: number;
+  mediaType?: "movie" | "tv";
   onClose: () => void;
 }
 
-const DetailModal = ({ tmdbId, onClose }: DetailModalProps) => {
+const DetailModal = ({ tmdbId, mediaType, onClose }: DetailModalProps) => {
   const [detail, setDetail] = useState<AdvancedMovieDetail | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
   const apiUrl = import.meta.env.VITE_API_URL || "http://localhost:3000";
+  const endpoint =
+    mediaType === "tv"
+      ? `${apiUrl}/watched-tv/details/${tmdbId}`
+      : `${apiUrl}/watched-movies/details/${tmdbId}`;
 
   useEffect(() => {
     const loadAdvancedData = async () => {
       try {
-        const response = await axios.get(
-          `${apiUrl}/watched-movies/details/${tmdbId}`,
-        );
-        setDetail(response.data);
+        const response = await axios.get(endpoint);
+        const data = response.data;
+        setDetail({
+          ...data,
+          title: data.title || data.name,
+          original_title: data.original_title || data.original_name,
+          release_date: data.release_date || data.first_air_date,
+        });
       } catch (error) {
         console.error("Error al cargar datos avanzados:", error);
       } finally {

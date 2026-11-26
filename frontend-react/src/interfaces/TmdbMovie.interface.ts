@@ -10,4 +10,5 @@ export interface TmdbMovie {
   posterUrl?: string | null;
   poster_path?: string | null;
   vote_average: number;
+  mediaType?: string | null;
 }

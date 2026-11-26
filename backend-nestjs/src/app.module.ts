@@ -5,6 +5,9 @@ import { AppService } from './app.service';
 import { WatchedMoviesModule } from './watched-movies/watched-movies.module';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { WatchedMovie } from './watched-movies/entities/watched-movie.entity';
+import { WatchedTvModule } from './watched-tv/watched-tv.module';
+import { WatchedTvShow } from './watched-tv/entities/watched-tv-show.entity';
+import { WatchedEpisode } from './watched-tv/entities/watched-episode.entity';
 
 @Module({
   imports: [
@@ -24,11 +27,12 @@ import { WatchedMovie } from './watched-movies/entities/watched-movie.entity';
         username: configService.get<string>('DB_USERNAME'),
         password: configService.get<string>('DB_PASSWORD'),
         database: configService.get<string>('DB_NAME'),
-        entities: [WatchedMovie],
+        entities: [WatchedMovie, WatchedTvShow, WatchedEpisode],
         synchronize: configService.get<string>('DB_SYNCHRONIZE') === 'true',
       }),
     }),
     WatchedMoviesModule,
+    WatchedTvModule,
   ],
   controllers: [AppController],
   providers: [AppService],

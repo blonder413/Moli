@@ -1,5 +1,7 @@
 import {
   ConflictException,
+  HttpException,
+  HttpStatus,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
@@ -29,19 +31,47 @@ export class WatchedMoviesService {
     this.tmdbApiToken = this.configService.get<string>('TMDB_API_TOKEN') ?? '';
   }
 
-  async searchExternalMovies(
-    query: string,
-    includeAdult: boolean = true,
-  ): Promise<TmdbSearchResponse> {
-    const url = `${this.tmdbApiUrl}/3/search/movie?query=${query}&include_adult=${includeAdult}&language=es-MX&page=1`;
+  async searchExternalMovies(query: string, includeAdult: boolean = false) {
+    if (!query || query.trim() === '') {
+      throw new HttpException(
+        'El parámetro query es requerido',
+        HttpStatus.BAD_REQUEST,
+      );
+    }
 
-    const response = await axios.get(url, {
-      headers: {
-        Authorization: `Bearer ${this.tmdbApiToken.trim()}`,
-        Accept: 'application/json',
-      },
-    });
-    return response.data as TmdbSearchResponse;
+    try {
+      const url = `${this.tmdbApiUrl}/3/search/multi?query=${encodeURIComponent(query)}&language=es-MX&include_adult=${includeAdult}&page=1`;
+
+      const response = await axios.get(url, {
+        headers: {
+          Authorization: `Bearer ${this.tmdbApiToken.trim()}`,
+          Accept: 'application/json',
+        },
+      });
+
+      const filteredResults = (response.data.results || [])
+        .filter(
+          (item: any) =>
+            item.media_type === 'movie' || item.media_type === 'tv',
+        )
+        .map((item: any) => ({
+          ...item,
+          title: item.title || item.name,
+          original_title: item.original_title || item.original_name,
+          release_date: item.release_date || item.first_air_date,
+          mediaType: item.media_type, // 'movie' o 'tv'
+        }));
+
+      return {
+        ...response.data,
+        results: filteredResults,
+      };
+    } catch (error) {
+      throw new HttpException(
+        'Error al consultar TMDb API',
+        HttpStatus.BAD_GATEWAY,
+      );
+    }
   }
 
   // 🍿 Obtener detalles avanzados (Trailers y JustWatch)

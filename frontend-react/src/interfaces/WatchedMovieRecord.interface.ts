@@ -8,4 +8,5 @@ export interface WatchedMovieRecord {
   releaseYear: string;
   createdAt: string;
   originalTitle: string;
+  movieTitle: string;
 }
