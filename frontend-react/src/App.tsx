@@ -34,6 +34,13 @@ export default function App() {
   const [paginationMeta, setPaginationMeta] = useState<PaginationMeta | null>(
     null,
   );
+  const [statusFilter, setStatusFilter] = useState<
+    "all" | "pending" | "watched"
+  >("all");
+  const [sortBy, setSortBy] = useState<"recent" | "rating" | "releaseDate">(
+    "recent",
+  );
+
   const [nowPlaying, setNowPlaying] = useState<TmdbMovie[]>([]);
   const [upcoming, setUpcoming] = useState<TmdbMovie[]>([]);
   const [discoverLoading, setDiscoverLoading] = useState<boolean>(false);
@@ -121,13 +128,23 @@ export default function App() {
   };
 
   // Función adaptada para pedir las páginas de a 20 registros a tu NestJS
-  const fetchMyLibrary = async (page: number = 1, searchStr: string = "") => {
+  const fetchMyLibrary = async (
+    page: number = 1,
+    searchStr: string = "",
+    statusStr: string = statusFilter,
+    sortStr: string = sortBy,
+  ) => {
     setLibraryLoading(true);
     try {
       const response = await axios.get(
         `${apiUrl}/watched-movies/user/${currentUserId}`,
         {
-          params: { page, search: searchStr },
+          params: {
+            page,
+            search: searchStr,
+            status: statusStr,
+            sortBy: sortStr,
+          },
         },
       );
 
@@ -160,7 +177,15 @@ export default function App() {
 
   // Efecto reactivo al alternar de pestañas
   useEffect(() => {
-    fetchMyLibrary(1, localSearch);
+    if (currentView === "search") {
+      setLocalSearch("");
+      setStatusFilter("all");
+      setSortBy("recent");
+
+      fetchMyLibrary(1, "", "all", "recent");
+    } else if (currentView === "catalog") {
+      fetchMyLibrary(1, localSearch, statusFilter, sortBy);
+    }
   }, [currentView]);
 
   useEffect(() => {
@@ -417,6 +442,81 @@ export default function App() {
         {/* PESTAÑA B: PÁGINA SEPARADA DEL CATÁLOGO PERSONAL */}
         {currentView === "catalog" && (
           <section className="space-y-6">
+
+            {/* Barra de Filtros de Estado y Ordenamiento */}
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-slate-900/60 border border-slate-800/80 p-3 rounded-xl">
+
+              {/* Pestañas de Estado */}
+              <div className="flex flex-wrap gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setStatusFilter('all');
+                    fetchMyLibrary(1, localSearch, 'all', sortBy);
+                  }}
+                  className={`px-3 py-1.5 text-xs font-bold rounded-lg transition-colors cursor-pointer ${
+                    statusFilter === 'all'
+                      ? 'bg-slate-700 text-white shadow'
+                      : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/50'
+                  }`}
+                >
+                  📚 Todas
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    setStatusFilter('pending');
+                    fetchMyLibrary(1, localSearch, 'pending', sortBy);
+                  }}
+                  className={`px-3 py-1.5 text-xs font-bold rounded-lg transition-colors cursor-pointer ${
+                    statusFilter === 'pending'
+                      ? 'bg-amber-600/80 text-white shadow'
+                      : 'text-slate-400 hover:text-amber-400 hover:bg-slate-800/50'
+                  }`}
+                >
+                  ⏳ Quiero ver
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    setStatusFilter('watched');
+                    fetchMyLibrary(1, localSearch, 'watched', sortBy);
+                  }}
+                  className={`px-3 py-1.5 text-xs font-bold rounded-lg transition-colors cursor-pointer ${
+                    statusFilter === 'watched'
+                      ? 'bg-emerald-600/80 text-white shadow'
+                      : 'text-slate-400 hover:text-emerald-400 hover:bg-slate-800/50'
+                  }`}
+                >
+                  ✅ Vistas
+                </button>
+              </div>
+
+              {/* Selector de Ordenamiento */}
+              <div className="flex items-center gap-2">
+                <label htmlFor="sortSelect" className="text-xs text-slate-400 font-medium shrink-0">
+                  Ordenar por:
+                </label>
+                <select
+                  id="sortSelect"
+                  value={sortBy}
+                  onChange={(e) => {
+                    const newSort = e.target.value as 'recent' | 'rating' | 'releaseDate';
+                    setSortBy(newSort);
+                    fetchMyLibrary(1, localSearch, statusFilter, newSort);
+                  }}
+                  className="px-3 py-1.5 bg-slate-800 border border-slate-700 rounded-lg text-xs text-slate-200 focus:outline-none focus:border-cyan-500 cursor-pointer"
+                >
+                  <option value="recent">🕒 Agregadas recientemente</option>
+                  <option value="rating">⭐ Mejor calificación</option>
+                  <option value="releaseDate">📅 Fecha de estreno</option>
+                </select>
+              </div>
+            </div>
+
+
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-800 pb-3">
               <div>
                 <h2 className="text-2xl font-bold text-cyan-400">
