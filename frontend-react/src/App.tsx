@@ -6,6 +6,7 @@ import type { WatchedMovieRecord } from "./interfaces/WatchedMovieRecord.interfa
 import type { TmdbMovie } from "./interfaces/TmdbMovie.interface";
 import MovieCard from "./components/MovieCard";
 import TvDetailPage from "./components/TvDetailPage";
+import TvShowCard, { type WatchedTvRecord } from "./components/TvShowCard";
 
 // Interfaz para la metadata del control de paginación
 interface PaginationMeta {
@@ -16,10 +17,9 @@ interface PaginationMeta {
 
 export default function App() {
   const apiUrl = import.meta.env.VITE_API_URL || "http://localhost:3000";
-  // 🧭 Control de pestañas de navegación ('search' o 'catalog')
-  const [currentView, setCurrentView] = useState<"search" | "catalog">(
-    "search",
-  );
+  const [currentView, setCurrentView] = useState<
+    "search" | "catalog" | "series"
+  >("search");
 
   // Estados para el Buscador Global (TMDb)
   const [query, setQuery] = useState<string>("");
@@ -41,6 +41,16 @@ export default function App() {
   const [sortBy, setSortBy] = useState<"recent" | "rating" | "releaseDate">(
     "recent",
   );
+
+  const [mySeries, setMySeries] = useState<WatchedTvRecord[]>([]);
+  const [seriesLoading, setSeriesLoading] = useState<boolean>(false);
+  const [seriesSearch, setSeriesSearch] = useState<string>("");
+  const [seriesStatusFilter, setSeriesStatusFilter] = useState<
+    "all" | "pending" | "watched"
+  >("all");
+  const [seriesSortBy, setSeriesSortBy] = useState<
+    "recent" | "rating" | "releaseDate"
+  >("recent");
 
   const [nowPlaying, setNowPlaying] = useState<TmdbMovie[]>([]);
   const [upcoming, setUpcoming] = useState<TmdbMovie[]>([]);
@@ -83,6 +93,10 @@ export default function App() {
     movie: TmdbMovie,
     isWatchedNow: boolean,
   ) => {
+    if (movie.mediaType === "tv" || (movie as any).media_type === "tv") {
+      return handleSaveTvShow(movie, isWatchedNow);
+    }
+
     try {
       await axios.post(`${apiUrl}/watched-movies`, {
         userId: currentUserId,
@@ -179,6 +193,96 @@ export default function App() {
     }, 3000);
   };
 
+  const fetchMySeries = async (
+    searchStr: string = seriesSearch,
+    statusStr: string = seriesStatusFilter,
+    sortStr: string = seriesSortBy,
+  ) => {
+    setSeriesLoading(true);
+    try {
+      const response = await axios.get(
+        `${apiUrl}/watched-tv/user/${currentUserId}`,
+        {
+          params: {
+            page: 1,
+            search: searchStr,
+            status: statusStr,
+            sortBy: sortStr,
+          },
+        },
+      );
+      const records = response.data?.records || response.data;
+      setMySeries(Array.isArray(records) ? records : []);
+    } catch (error) {
+      console.error("Error al leer el catálogo de series:", error);
+    } finally {
+      setSeriesLoading(false);
+    }
+  };
+
+  const handleSaveTvShow = async (item: TmdbMovie, isWatchedNow: boolean) => {
+    try {
+      const id = item.tmdbId || (item as any).id;
+      const rawDate = item.release_date || item.releaseDate || "";
+      const year = rawDate ? rawDate.split("-") : "N/A";
+
+      // Consultamos detalles rápidos para guardar también sus géneros y clasificación
+      const detailRes = await axios.get(`${apiUrl}/watched-tv/details/${id}`);
+      const cert = detailRes.data?.certification || "N/A";
+      const genresStr = (detailRes.data?.genresList || []).join(", ");
+
+      await axios.post(`${apiUrl}/watched-tv`, {
+        userId: currentUserId,
+        tmdbId: id,
+        showTitle: item.titleSpanish || item.title || "Serie sin título",
+        originalTitle: item.original_title || "",
+        firstAirYear: year[0],
+        voteAverage: item.vote_average ? Number(item.vote_average) : null,
+        certification: cert,
+        genres: genresStr,
+        isWatched: isWatchedNow,
+      });
+
+      await fetchMySeries();
+      showNotification(`📺 Serie guardada correctamente en tu lista.`);
+    } catch (error) {
+      if (axios.isAxiosError(error) && error.response?.status === 409) {
+        showNotification("⚠️ Esta serie ya está guardada en tu catálogo.");
+      } else {
+        showNotification("❌ No se pudo guardar la serie.");
+      }
+    }
+  };
+
+  const handleMarkSeriesAsWatched = async (
+    recordId: string,
+    showTitle: string,
+  ) => {
+    try {
+      await axios.patch(`${apiUrl}/watched-tv/${recordId}/watch`);
+      await fetchMySeries();
+      showNotification(`🎉 "¡${showTitle}" marcada como vista!`);
+    } catch (error) {
+      showNotification("❌ No se pudo actualizar la serie.");
+    }
+  };
+
+  const loadDiscoverMovies = async () => {
+    setDiscoverLoading(true);
+    try {
+      const apiUrl = import.meta.env.VITE_API_URL || "http://localhost:3000";
+      const [nowRes, upRes] = await Promise.all([
+        axios.get(`${apiUrl}/watched-movies/now-playing`),
+        axios.get(`${apiUrl}/watched-movies/upcoming`),
+      ]);
+      setNowPlaying(nowRes.data || []);
+      setUpcoming(upRes.data || []);
+    } catch (error) {
+      console.error("Error cargando cartelera:", error);
+    } finally {
+      setDiscoverLoading(false);
+    }
+  };
   // Efecto reactivo al alternar de pestañas
   useEffect(() => {
     if (currentView === "search") {
@@ -193,23 +297,8 @@ export default function App() {
   }, [currentView]);
 
   useEffect(() => {
-    const loadDiscoverMovies = async () => {
-      setDiscoverLoading(true);
-      try {
-        const apiUrl = import.meta.env.VITE_API_URL || "http://localhost:3000";
-        const [nowRes, upRes] = await Promise.all([
-          axios.get(`${apiUrl}/watched-movies/now-playing`),
-          axios.get(`${apiUrl}/watched-movies/upcoming`),
-        ]);
-        setNowPlaying(nowRes.data || []);
-        setUpcoming(upRes.data || []);
-      } catch (error) {
-        console.error("Error cargando cartelera:", error);
-      } finally {
-        setDiscoverLoading(false);
-      }
-    };
     loadDiscoverMovies();
+    fetchMySeries();
   }, []);
 
   return (
@@ -243,7 +332,7 @@ export default function App() {
                   : "text-slate-400 hover:text-slate-200"
               }`}
             >
-              🔍 Buscar Películas
+              🔍 Buscar
             </button>
             <button
               type="button"
@@ -257,7 +346,23 @@ export default function App() {
                   : "text-slate-400 hover:text-slate-200"
               }`}
             >
-              📚 Mi Catálogo ({paginationMeta?.totalItems ?? myLibrary.length})
+              📚 Mis Películas ({paginationMeta?.totalItems ?? myLibrary.length}
+              )
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setSelectedItem(null);
+                setCurrentView("series");
+                fetchMySeries("", "all", "recent");
+              }}
+              className={`px-4 py-1.5 text-xs font-bold rounded-lg transition-colors cursor-pointer ${
+                currentView === "series" && !selectedItem
+                  ? "bg-purple-600 text-white shadow-md"
+                  : "text-slate-400 hover:text-slate-200"
+              }`}
+            >
+              📺 Mis Series ({mySeries.length})
             </button>
           </div>
         </div>
@@ -654,6 +759,125 @@ export default function App() {
                     </button>
                   </div>
                 )}
+              </section>
+            )}
+
+            {/* PESTAÑA C: CATÁLOGO DE SERIES */}
+            {currentView === "series" && (
+              <section className="space-y-6">
+                {/* Barra de Filtros y Ordenamiento */}
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-slate-900/60 border border-slate-800/80 p-3 rounded-xl">
+                  <div className="flex flex-wrap gap-1.5">
+                    {(["all", "pending", "watched"] as const).map((status) => (
+                      <button
+                        key={status}
+                        type="button"
+                        onClick={() => {
+                          setSeriesStatusFilter(status);
+                          fetchMySeries(seriesSearch, status, seriesSortBy);
+                        }}
+                        className={`px-3 py-1.5 text-xs font-bold rounded-lg transition-colors cursor-pointer ${
+                          seriesStatusFilter === status
+                            ? "bg-purple-600 text-white shadow"
+                            : "text-slate-400 hover:text-slate-200 hover:bg-slate-800/50"
+                        }`}
+                      >
+                        {status === "all"
+                          ? "📚 Todas"
+                          : status === "pending"
+                            ? "⏳ Quiero ver"
+                            : "✅ Vistas"}
+                      </button>
+                    ))}
+                  </div>
+
+                  <div className="flex items-center gap-2">
+                    <span className="text-xs text-slate-400">Ordenar por:</span>
+                    <select
+                      value={seriesSortBy}
+                      onChange={(e) => {
+                        const newSort = e.target.value as
+                          "recent" | "rating" | "releaseDate";
+                        setSeriesSortBy(newSort);
+                        fetchMySeries(
+                          seriesSearch,
+                          seriesStatusFilter,
+                          newSort,
+                        );
+                      }}
+                      className="px-3 py-1.5 bg-slate-800 border border-slate-700 rounded-lg text-xs text-slate-200 focus:outline-none focus:border-purple-500 cursor-pointer"
+                    >
+                      <option value="recent">🕒 Agregadas recientemente</option>
+                      <option value="rating">⭐ Mejor calificación</option>
+                      <option value="releaseDate">📅 Año de estreno</option>
+                    </select>
+                  </div>
+                </div>
+
+                {/* Encabezado y Buscador Local de Series */}
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-800 pb-3">
+                  <div>
+                    <h2 className="text-2xl font-bold text-purple-400">
+                      Mis Series
+                    </h2>
+                    <p className="text-xs text-slate-400">
+                      Series guardadas en tu base de datos MariaDB
+                    </p>
+                  </div>
+
+                  <form
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      fetchMySeries(
+                        seriesSearch,
+                        seriesStatusFilter,
+                        seriesSortBy,
+                      );
+                    }}
+                    className="flex gap-2 w-full sm:w-auto"
+                  >
+                    <input
+                      type="text"
+                      placeholder="Buscar por título o género..."
+                      value={seriesSearch}
+                      onChange={(e) => setSeriesSearch(e.target.value)}
+                      className="px-3 py-1.5 bg-slate-800 border border-slate-700 rounded-lg text-xs text-slate-100 focus:outline-none focus:border-purple-500 w-full sm:w-64"
+                    />
+                    <button
+                      type="submit"
+                      className="px-3 py-1.5 bg-purple-600 hover:bg-purple-500 text-xs rounded-lg font-semibold transition-colors cursor-pointer"
+                    >
+                      Filtrar
+                    </button>
+                  </form>
+                </div>
+
+                {seriesLoading && (
+                  <p className="text-center text-slate-400 animate-pulse py-12">
+                    Cargando series...
+                  </p>
+                )}
+
+                {!seriesLoading && mySeries.length === 0 && (
+                  <div className="text-center py-12 bg-slate-900/10 border border-dashed border-slate-800 rounded-2xl">
+                    <p className="text-slate-400">
+                      No hay series registradas en esta sección.
+                    </p>
+                  </div>
+                )}
+
+                <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-6">
+                  {mySeries.map((record) => (
+                    <TvShowCard
+                      key={record.id}
+                      record={record}
+                      onViewDetails={(tmdbId) =>
+                        setSelectedItem({ id: tmdbId, type: "tv" })
+                      }
+                      onMarkAsWatched={handleMarkSeriesAsWatched}
+                    />
+                  ))}
+                </div>
               </section>
             )}
           </>

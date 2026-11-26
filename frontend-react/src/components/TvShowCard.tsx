@@ -47,7 +47,7 @@ const TvShowCard = ({
   }, [record.tmdbId]);
 
   const title = record.showTitle || `Serie ID: ${record.tmdbId}`;
-  const posterUrl = posterPath ? `https://tmdb.org{posterPath}` : null;
+  const posterUrl = posterPath ? `https://image.tmdb.org/t/p/w500${posterPath}` : null;
   const hasDifferentOriginalTitle =
     Boolean(record.originalTitle) && record.originalTitle !== title;
 
