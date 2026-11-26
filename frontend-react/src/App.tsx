@@ -364,7 +364,7 @@ export default function App() {
               onClick={() => {
                 setSelectedItem(null);
                 setCurrentView("series");
-                fetchMySeries(1, "all", "recent");
+                fetchMySeries(1, "", "all", "recent");
               }}
               className={`px-4 py-1.5 text-xs font-bold rounded-lg transition-colors cursor-pointer ${
                 currentView === "series" && !selectedItem
