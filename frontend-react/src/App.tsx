@@ -51,6 +51,8 @@ export default function App() {
   const [seriesSortBy, setSeriesSortBy] = useState<
     "recent" | "rating" | "releaseDate"
   >("recent");
+  const [seriesPage, setSeriesPage] = useState<number>(1);
+  const [seriesMeta, setSeriesMeta] = useState<PaginationMeta | null>(null);
 
   const [nowPlaying, setNowPlaying] = useState<TmdbMovie[]>([]);
   const [upcoming, setUpcoming] = useState<TmdbMovie[]>([]);
@@ -194,6 +196,7 @@ export default function App() {
   };
 
   const fetchMySeries = async (
+    page: number = 1,
     searchStr: string = seriesSearch,
     statusStr: string = seriesStatusFilter,
     sortStr: string = seriesSortBy,
@@ -204,15 +207,22 @@ export default function App() {
         `${apiUrl}/watched-tv/user/${currentUserId}`,
         {
           params: {
-            page: 1,
+            page,
             search: searchStr,
             status: statusStr,
             sortBy: sortStr,
           },
         },
       );
-      const records = response.data?.records || response.data;
-      setMySeries(Array.isArray(records) ? records : []);
+
+      if (response.data && response.data.records) {
+        setMySeries(response.data.records);
+        setSeriesMeta(response.data.meta);
+      } else {
+        setMySeries(Array.isArray(response.data) ? response.data : []);
+        setSeriesMeta(null);
+      }
+      setSeriesPage(page);
     } catch (error) {
       console.error("Error al leer el catálogo de series:", error);
     } finally {
@@ -243,7 +253,7 @@ export default function App() {
         isWatched: isWatchedNow,
       });
 
-      await fetchMySeries();
+      await fetchMySeries(1);
       showNotification(`📺 Serie guardada correctamente en tu lista.`);
     } catch (error) {
       if (axios.isAxiosError(error) && error.response?.status === 409) {
@@ -298,7 +308,7 @@ export default function App() {
 
   useEffect(() => {
     loadDiscoverMovies();
-    fetchMySeries();
+    fetchMySeries(1);
   }, []);
 
   return (
@@ -354,7 +364,7 @@ export default function App() {
               onClick={() => {
                 setSelectedItem(null);
                 setCurrentView("series");
-                fetchMySeries("", "all", "recent");
+                fetchMySeries(1, "all", "recent");
               }}
               className={`px-4 py-1.5 text-xs font-bold rounded-lg transition-colors cursor-pointer ${
                 currentView === "series" && !selectedItem
@@ -362,7 +372,7 @@ export default function App() {
                   : "text-slate-400 hover:text-slate-200"
               }`}
             >
-              📺 Mis Series ({mySeries.length})
+              📺 Mis Series ({seriesMeta?.totalItems ?? mySeries.length})
             </button>
           </div>
         </div>
@@ -774,7 +784,7 @@ export default function App() {
                         type="button"
                         onClick={() => {
                           setSeriesStatusFilter(status);
-                          fetchMySeries(seriesSearch, status, seriesSortBy);
+                          fetchMySeries(1, seriesSearch, status, seriesSortBy);
                         }}
                         className={`px-3 py-1.5 text-xs font-bold rounded-lg transition-colors cursor-pointer ${
                           seriesStatusFilter === status
@@ -800,6 +810,7 @@ export default function App() {
                           "recent" | "rating" | "releaseDate";
                         setSeriesSortBy(newSort);
                         fetchMySeries(
+                          1,
                           seriesSearch,
                           seriesStatusFilter,
                           newSort,
@@ -829,6 +840,7 @@ export default function App() {
                     onSubmit={(e) => {
                       e.preventDefault();
                       fetchMySeries(
+                        1,
                         seriesSearch,
                         seriesStatusFilter,
                         seriesSortBy,
@@ -878,6 +890,47 @@ export default function App() {
                     />
                   ))}
                 </div>
+
+                {/* Paginación de Series */}
+                {seriesMeta && seriesMeta.totalPages > 1 && (
+                  <div className="flex items-center justify-center gap-4 pt-8 border-t border-slate-900">
+                    <button
+                      type="button"
+                      disabled={seriesPage === 1}
+                      onClick={() =>
+                        fetchMySeries(
+                          seriesPage - 1,
+                          seriesSearch,
+                          seriesStatusFilter,
+                          seriesSortBy,
+                        )
+                      }
+                      className="px-4 py-1.5 bg-slate-800 hover:bg-slate-700 disabled:opacity-30 disabled:cursor-not-allowed text-xs font-bold rounded-lg transition-colors cursor-pointer"
+                    >
+                      ◀ Anterior
+                    </button>
+                    <span className="text-xs text-slate-400">
+                      Página{" "}
+                      <strong className="text-slate-200">{seriesPage}</strong>{" "}
+                      de {seriesMeta.totalPages}
+                    </span>
+                    <button
+                      type="button"
+                      disabled={seriesPage === seriesMeta.totalPages}
+                      onClick={() =>
+                        fetchMySeries(
+                          seriesPage + 1,
+                          seriesSearch,
+                          seriesStatusFilter,
+                          seriesSortBy,
+                        )
+                      }
+                      className="px-4 py-1.5 bg-slate-800 hover:bg-slate-700 disabled:opacity-30 disabled:cursor-not-allowed text-xs font-bold rounded-lg transition-colors cursor-pointer"
+                    >
+                      Siguiente ▶
+                    </button>
+                  </div>
+                )}
               </section>
             )}
           </>
