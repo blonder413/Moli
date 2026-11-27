@@ -136,13 +136,13 @@ const TvDetailPage = ({
   const title = detail.name || detail.title || "Serie sin título";
   const originalTitle = detail.original_name || detail.original_title;
   const releaseDateFormatted = detail.first_air_date
-      ? new Date(`${detail.first_air_date}T00:00:00`).toLocaleDateString()
-      : "N/A";
+    ? new Date(`${detail.first_air_date}T00:00:00`).toLocaleDateString()
+    : "N/A";
   const genres: Array<{ id: number; name: string }> = detail.genres || [];
   const providers =
     detail["watch/providers"]?.results?.["CO"]?.flatrate ||
     detail["watch/providers"]?.results?.["US"]?.flatrate ||
-      [];
+    [];
 
   const seasonTrailer = seasonData?.videos?.results?.find(
     (v) => v.type === "Trailer" && v.site === "YouTube",
@@ -213,8 +213,8 @@ const TvDetailPage = ({
               {title}
             </h1>
             <p className="text-xs text-slate-400 italic">
-              Original: {originalTitle} • 📅 Estreno: {releaseDateFormatted} • ⭐{" "}
-              {Number(detail.vote_average || 0).toFixed(1)}
+              Original: {originalTitle} • 📅 Estreno: {releaseDateFormatted} •
+              ⭐ {Number(detail.vote_average || 0).toFixed(1)}
             </p>
             <p className="text-sm text-slate-300 leading-relaxed max-w-3xl">
               {detail.overview || "Sin descripción disponible."}
@@ -350,16 +350,22 @@ const TvDetailPage = ({
 
           {detail.credits?.cast?.length > 0 && (
             <div className="bg-slate-900/50 border border-slate-800 rounded-2xl p-5 space-y-3">
-              <h3 className="text-xs font-bold text-violet-400 uppercase tracking-wider">
-                Reparto Principal
-              </h3>
-              <div className="space-y-2.5">
-                {detail.credits.cast.slice(0, 6).map((actor: any) => (
+              <div className="flex items-center justify-between">
+                <h3 className="text-xs font-bold text-violet-400 uppercase tracking-wider">
+                  Reparto
+                </h3>
+                <span className="text-[10px] text-slate-500">
+                  Top {Math.min(detail.credits.cast.length, 20)}
+                </span>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2 gap-2.5 overflow-y-auto pr-1">
+                {detail.credits.cast.slice(0, 20).map((actor: any) => (
                   <div
                     key={actor.id}
-                    className="flex items-center gap-3 p-2 bg-slate-950/50 rounded-xl border border-slate-800/60"
+                    className="flex items-center gap-2.5 p-2 bg-slate-950/50 rounded-xl border border-slate-800/60 hover:border-violet-500/40 transition-colors"
                   >
-                    <div className="w-10 h-10 rounded-full bg-slate-800 overflow-hidden shrink-0">
+                    <div className="w-9 h-9 rounded-full bg-slate-800 overflow-hidden shrink-0 border border-slate-700">
                       {actor.profile_path ? (
                         <img
                           src={`https://image.tmdb.org/t/p/w200${actor.profile_path}`}
@@ -376,7 +382,7 @@ const TvDetailPage = ({
                       <p className="text-xs font-bold text-slate-200 truncate">
                         {actor.name}
                       </p>
-                      <p className="text-[11px] text-slate-400 truncate">
+                      <p className="text-[10px] text-slate-400 truncate">
                         {actor.character}
                       </p>
                     </div>
