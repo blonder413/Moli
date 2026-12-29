@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import axios from "axios";
 import type { AdvancedMovieDetail } from "../interfaces/AdvancedMovieDetail.interface";
+import { getWatchProviders } from "../utils/watchProviders";
 
 interface DetailModalProps {
   tmdbId: number;
@@ -72,11 +73,9 @@ const DetailModal = ({ tmdbId, mediaType, onClose }: DetailModalProps) => {
       : rawKey;
   }
 
-  // Extraer las plataformas streaming prioritarias para la región de JustWatch (MX/CO)
-  const providers =
-    detail["watch/providers"]?.results?.["MX"]?.flatrate ||
-    detail["watch/providers"]?.results?.["CO"]?.flatrate ||
-    [];
+  // Prioriza Colombia (CO) y hace fallback a MX, US u otro país disponible
+  const watchProviders = getWatchProviders(detail["watch/providers"]?.results);
+  const providers = watchProviders?.providers || [];
 
   return (
     <div className="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-4 overflow-y-auto">
@@ -186,9 +185,24 @@ const DetailModal = ({ tmdbId, mediaType, onClose }: DetailModalProps) => {
 
           {/* Plataformas Streaming */}
           <div className="space-y-2">
-            <h4 className="text-xs font-bold text-cyan-400 uppercase tracking-wider">
-              Disponible En
-            </h4>
+            <div className="flex flex-wrap items-center gap-2">
+              <h4 className="text-xs font-bold text-cyan-400 uppercase tracking-wider">
+                Disponible En
+              </h4>
+              {watchProviders && (
+                <span
+                  className={`px-2 py-0.5 text-[10px] font-semibold rounded border ${
+                    watchProviders.isPreferred
+                      ? "bg-cyan-500/10 border-cyan-500/30 text-cyan-300"
+                      : "bg-amber-500/10 border-amber-500/30 text-amber-300"
+                  }`}
+                >
+                  {watchProviders.isPreferred
+                    ? watchProviders.countryName
+                    : `${watchProviders.countryName} (${watchProviders.countryCode})`}
+                </span>
+              )}
+            </div>
             {providers.length > 0 ? (
               <div className="flex flex-wrap gap-2">
                 {providers.map((p, idx) => (
@@ -202,7 +216,7 @@ const DetailModal = ({ tmdbId, mediaType, onClose }: DetailModalProps) => {
               </div>
             ) : (
               <p className="text-xs text-slate-500">
-                No reportado para streaming por suscripción en la región.
+                No reportado para streaming por suscripción.
               </p>
             )}
           </div>

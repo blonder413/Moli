@@ -38,7 +38,7 @@ export class WatchedMoviesService {
     }
 
     try {
-      const url = `${this.tmdbApiUrl}/3/search/multi?query=${encodeURIComponent(query)}&language=es-MX&include_adult=${includeAdult}&page=1`;
+      const url = `${this.tmdbApiUrl}/3/search/multi?query=${encodeURIComponent(query)}&language=es-CO&include_adult=${includeAdult}&page=1`;
 
       const response = await axios.get(url, {
         headers: {
@@ -76,7 +76,7 @@ export class WatchedMoviesService {
   async getExternalMovieDetails(
     tmdbId: number,
   ): Promise<TmdbMovieDetailResponse> {
-    const url = `${this.tmdbApiUrl}/3/movie/${tmdbId}?language=es-MX&append_to_response=videos,watch/providers,release_dates,credits`;
+    const url = `${this.tmdbApiUrl}/3/movie/${tmdbId}?language=es-CO&append_to_response=videos,watch/providers,release_dates,credits`;
 
     const response = await axios.get(url, {
       headers: {
@@ -196,7 +196,7 @@ export class WatchedMoviesService {
   }
 
   async getNowPlayingMovies() {
-    const url = `${this.tmdbApiUrl}/3/movie/now_playing?language=es-MX&page=1`;
+    const url = `${this.tmdbApiUrl}/3/movie/now_playing?language=es-CO&region=CO&page=1`;
 
     const response = await axios.get(url, {
       headers: {
@@ -209,7 +209,7 @@ export class WatchedMoviesService {
   }
 
   async getUpcomingMovies() {
-    const url = `${this.tmdbApiUrl}/3/movie/upcoming?language=es-MX&page=1`;
+    const url = `${this.tmdbApiUrl}/3/movie/upcoming?language=es-CO&region=CO&page=1`;
 
     const response = await axios.get(url, {
       headers: {

@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import axios from "axios";
+import { getWatchProviders } from "../utils/watchProviders";
 
 interface Episode {
   id: number;
@@ -139,10 +140,8 @@ const TvDetailPage = ({
     ? new Date(`${detail.first_air_date}T00:00:00`).toLocaleDateString()
     : "N/A";
   const genres: Array<{ id: number; name: string }> = detail.genres || [];
-  const providers =
-    detail["watch/providers"]?.results?.["CO"]?.flatrate ||
-    detail["watch/providers"]?.results?.["US"]?.flatrate ||
-    [];
+  const watchProviders = getWatchProviders(detail["watch/providers"]?.results);
+  const providers = watchProviders?.providers || [];
 
   const seasonTrailer = seasonData?.videos?.results?.find(
     (v) => v.type === "Trailer" && v.site === "YouTube",
@@ -304,9 +303,24 @@ const TvDetailPage = ({
         <div className="space-y-6">
           {/* Plataformas de Streaming */}
           <div className="bg-slate-900/50 border border-slate-800 rounded-2xl p-5 space-y-3">
-            <h3 className="text-xs font-bold text-cyan-400 uppercase tracking-wider">
-              📺 Disponible En
-            </h3>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h3 className="text-xs font-bold text-cyan-400 uppercase tracking-wider">
+                📺 Disponible En
+              </h3>
+              {watchProviders && (
+                <span
+                  className={`px-2 py-0.5 text-[10px] font-semibold rounded border ${
+                    watchProviders.isPreferred
+                      ? "bg-cyan-500/10 border-cyan-500/30 text-cyan-300"
+                      : "bg-amber-500/10 border-amber-500/30 text-amber-300"
+                  }`}
+                >
+                  {watchProviders.isPreferred
+                    ? watchProviders.countryName
+                    : `${watchProviders.countryName} (${watchProviders.countryCode})`}
+                </span>
+              )}
+            </div>
             {providers.length > 0 ? (
               <div className="flex flex-wrap gap-2">
                 {providers.map((p: any, idx: number) => (
@@ -320,7 +334,7 @@ const TvDetailPage = ({
               </div>
             ) : (
               <p className="text-xs text-slate-500">
-                No reportado para streaming por suscripción en la región.
+                No reportado para streaming por suscripción.
               </p>
             )}
           </div>
