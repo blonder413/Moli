@@ -13,9 +13,7 @@ import { WatchedMovie } from './entities/watched-movie.entity';
 import { HttpService } from '@nestjs/axios';
 import { ConfigService } from '@nestjs/config';
 import axios from 'axios';
-import { TmdbSearchResponse } from './interfaces/response.interface';
 import { TmdbMovieDetailResponse } from './interfaces/detail-movie.interface';
-import { firstValueFrom } from 'rxjs';
 
 @Injectable()
 export class WatchedMoviesService {
